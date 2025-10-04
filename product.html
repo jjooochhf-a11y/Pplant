@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>تفاصيل المنتج</title>
+  <style>
+    body { font-family: Tahoma, Arial; direction: rtl; margin:0; padding:0; background:#f9f9f9; }
+    .title-bar { background: green; color: white; text-align: center; padding: 15px; font-size: 24px; font-weight: bold; }
+    .navbar { display: flex; justify-content: center; gap:25px; background: darkgreen; padding:12px; }
+    .navbar a { color: white; text-decoration:none; font-weight:bold; font-size:16px; }
+    .navbar a:hover { text-decoration: underline; }
+    .product-container { max-width:800px; margin:30px auto; background:white; border-radius:10px; padding:20px; box-shadow:0 2px 5px rgba(0,0,0,0.1); text-align:center; }
+    .product-container img { max-width:100%; max-height:300px; object-fit:cover; border-radius:10px; }
+    h2 { margin:15px 0 5px 0; color:#333; }
+    .label { font-weight:bold; font-size:18px; color:#333; margin-top:10px; }
+    .price { color: green; font-weight:bold; font-size:20px; margin:5px 0; }
+    .description { font-size:16px; color:#333; margin:10px 0 15px 0; line-height:1.5; text-align:justify; } /* لون مطابق لاسم المنتج */
+    .quantity-input { width:80px; padding:5px; font-size:16px; text-align:center; margin-top:5px; border-radius:6px; border:1px solid #ccc; }
+    .unit-label { font-size:14px; color:#555; margin-top:5px; }
+    .btn { background:green; color:white; border:none; padding:12px 20px; border-radius:6px; cursor:pointer; font-size:16px; margin-top:15px; }
+    .btn:hover { background: darkgreen; }
+  </style>
+</head>
+<body>
+
+<div class="title-bar">🌿 المتجر الزراعي</div>
+
+<nav class="navbar">
+  <a href="index.html"> 🌿 المنتجات الزراعية</a>
+  <a href="cart.html">🛒 السلة</a>
+  <a href="checkout.html">📝 إتمام الطلب</a>
+  <a href="about.html">ℹ️ عن المتجر</a>
+  <a href="contact.html">📞 اتصل بنا</a>
+</nav>
+
+<div class="product-container" id="productDetails">
+  <p>جارٍ تحميل تفاصيل المنتج...</p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCLQFuOOPnSk5HNBcJ0Sm68731inhlEal8",
+  authDomain: "plant-e6787.firebaseapp.com",
+  projectId: "plant-e6787",
+  storageBucket: "plant-e6787.firebasestorage.app",
+  messagingSenderId: "168053133289",
+  appId: "1:168053133289:web:ca2c671f72bfe03b2dc578",
+  measurementId: "G-TWWFBC816T"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const productContainer = document.getElementById("productDetails");
+const urlParams = new URLSearchParams(window.location.search);
+const productId = urlParams.get("id");
+
+// دالة إضافة للسلة متاحة عالمياً
+window.addToCart = function(id, name, price, unit) {
+  const qtyInput = document.getElementById('productQuantity');
+  let quantity = parseFloat(qtyInput.value);
+
+  if(unit === "قطعة") {
+    quantity = Math.max(1, Math.round(quantity)); // قطع = أعداد صحيحة
+  } else if(unit === "كيلو") {
+    quantity = Math.max(0.25, Math.round(quantity*4)/4); // كيلو: كسور 0.25
+  }
+
+  let cart = localStorage.getItem('cart');
+  cart = cart ? JSON.parse(cart) : [];
+
+  const existing = cart.find(p => p.id === id);
+  if(existing){
+    existing.quantity += quantity;
+  } else {
+    cart.push({id, name, price, unit, quantity});
+  }
+
+  localStorage.setItem('cart', JSON.stringify(cart));
+  alert(`تم إضافة ${quantity} ${unit} من ${name} للسلة!`);
+}
+
+async function loadProduct() {
+  if(!productId){
+    productContainer.innerHTML = "<p>لم يتم تحديد المنتج.</p>";
+    return;
+  }
+
+  const productDoc = await getDoc(doc(db, "Products", productId));
+  if(!productDoc.exists()){
+    productContainer.innerHTML = "<p>هذا المنتج غير موجود.</p>";
+    return;
+  }
+
+  const data = productDoc.data();
+  if(!data.isReal){
+    productContainer.innerHTML = "<p>هذا المنتج غير متاح حالياً.</p>";
+    return;
+  }
+
+  let step = "1", min="1", value="1", unitLabel="بالعدد";
+  if(data.unit === "كيلو"){
+    step="0.25"; min="0.25"; value="1"; unitLabel="بالوزن";
+  }
+
+  productContainer.innerHTML = `
+    <img src="${data.imageBase64 || 'https://via.placeholder.com/300'}" alt="${data.name}">
+    <div class="label">اسم المنتج:</div>
+    <h2>${data.name}</h2>
+    <div class="label">سعر المنتج:</div>
+    <p class="price">${data.price} جنيه / ${data.unit}</p>
+    <div class="label">وصف المنتج:</div>
+    <p class="description">${data.description || 'لا يوجد وصف للمنتج.'}</p>
+    <div class="label">الكمية:</div>
+    <input type="number" id="productQuantity" class="quantity-input" value="${value}" min="${min}" step="${step}">
+    <div class="unit-label">${unitLabel}</div>
+    <button class="btn" onclick="addToCart('${productId}', '${data.name}', ${data.price}, '${data.unit}')">🛒 إضافة للسلة</button>
+  `;
+}
+
+window.onload = loadProduct();
+</script>
+
+</body>
+</html>

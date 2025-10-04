@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>📝 إتمام الطلب</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+  <style>
+    body { font-family: Tahoma, Arial; direction: rtl; margin:0; padding:0; background:#f9f9f9; }
+    .title-bar { background: green; color:white; text-align:center; padding:15px; font-size:24px; font-weight:bold; }
+    .navbar { display:flex; justify-content:center; gap:25px; background:darkgreen; padding:12px; }
+    .navbar a { color:white; text-decoration:none; font-weight:bold; font-size:16px; }
+    .navbar a:hover { text-decoration: underline; }
+    .checkout-container { max-width:700px; margin:30px auto; background:white; border-radius:10px; padding:20px; box-shadow:0 2px 5px rgba(0,0,0,0.1); }
+    input, textarea, button { width:100%; padding:10px; margin:10px 0; border-radius:6px; border:1px solid #ccc; font-size:14px; }
+    .btn { background:green; color:white; border:none; padding:12px 20px; border-radius:6px; cursor:pointer; font-size:16px; margin-top:10px; width:100%; }
+    .btn:hover { background:darkgreen; }
+    #map { height:300px; margin-top:10px; border-radius:10px; }
+    label { font-weight:bold; margin-top:10px; display:block; }
+    #searchBox { padding:8px; border:1px solid #ccc; border-radius:6px; width: calc(100% - 20px); margin-top:10px; }
+    .order-summary { border:1px solid #ddd; border-radius:8px; padding:10px; margin-top:15px; background:#f9f9f9; }
+    .order-summary h3 { margin:5px 0; }
+    .order-summary table { width:100%; border-collapse: collapse; margin-top:10px; }
+    .order-summary th, .order-summary td { padding:8px; border-bottom:1px solid #ddd; text-align:center; }
+    .order-summary th { background:#e0e0e0; }
+  </style>
+</head>
+<body>
+
+<div class="title-bar">📝 إتمام الطلب</div>
+
+<nav class="navbar">
+  <a href="index.html"> 🌿 المنتجات الزراعية</a>
+  <a href="cart.html">🛒 السلة</a>
+  <a href="checkout.html">📝 إتمام الطلب</a>
+  <a href="about.html">ℹ️ عن المتجر</a>
+  <a href="contact.html">📞 اتصل بنا</a>
+</nav>
+
+<div class="checkout-container">
+  <label>الاسم الكامل:</label>
+  <input type="text" id="fullName" placeholder="أدخل اسمك" required>
+
+  <label>الهاتف:</label>
+  <input type="text" id="phone" placeholder="أدخل رقم الهاتف" required>
+
+  <label>العنوان:</label>
+  <textarea id="address" placeholder="أدخل العنوان التفصيلي" rows="3" required></textarea>
+
+  <label>تحديد الموقع على الخريطة:</label>
+  <input type="text" id="searchBox" placeholder="ابحث عن عنوان...">
+  <button class="btn" id="locateBtn">📍 تحديد الموقع تلقائياً</button>
+  <div id="map"></div>
+
+  <div class="order-summary" id="orderSummary">
+    <h3>📦 تفاصيل الطلبية</h3>
+    <p>جارٍ تحميل محتويات السلة...</p>
+  </div>
+
+  <button class="btn" id="placeOrderBtn">✅ تأكيد الطلب</button>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-app.js";
+  import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore.js";
+
+  // إعداد Firebase
+  const firebaseConfig = {
+    apiKey: "AIzaSyCLQFuOOPnSk5HNBcJ0Sm68731inhlEal8",
+    authDomain: "plant-e6787.firebaseapp.com",
+    projectId: "plant-e6787",
+    storageBucket: "plant-e6787.firebasestorage.app",
+    messagingSenderId: "168053133289",
+    appId: "1:168053133289:web:ca2c671f72bfe03b2dc578",
+    measurementId: "G-TWWFBC816T"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  let currentLat = 30.0444;
+  let currentLng = 31.2357;
+
+  function getCart() {
+    const cart = localStorage.getItem('cart');
+    return cart ? JSON.parse(cart) : [];
+  }
+
+  function updateOrderSummary() {
+    const cart = getCart();
+    const summary = document.getElementById('orderSummary');
+    if(cart.length === 0){
+      summary.innerHTML = "<p>لا توجد منتجات في السلة.</p>";
+      return;
+    }
+    let html = `<h3>📦 تفاصيل الطلبية</h3>
+      <table>
+        <thead><tr><th>المنتج</th><th>الوحدة</th><th>السعر</th><th>الكمية</th><th>المجموع</th></tr></thead><tbody>`;
+    let total = 0;
+    cart.forEach(item => {
+      const sub = item.price * item.quantity;
+      total += sub;
+      html += `<tr>
+        <td>${item.name}</td>
+        <td>${item.unit}</td>
+        <td>${item.price}</td>
+        <td>${item.quantity}</td>
+        <td>${sub}</td>
+      </tr>`;
+    });
+    html += `</tbody></table><p style="text-align:right; font-weight:bold; margin-top:10px;">الإجمالي: ${total} جنيه</p>`;
+    summary.innerHTML = html;
+  }
+
+  // تهيئة الخريطة
+  const map = L.map('map').setView([currentLat, currentLng], 12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution:'&copy; OpenStreetMap contributors' }).addTo(map);
+  const marker = L.marker([currentLat, currentLng], {draggable:true}).addTo(map);
+
+  function updateAddress(lat, lng, displayName){
+    currentLat = lat;
+    currentLng = lng;
+    document.getElementById('address').value = displayName || `خط العرض: ${lat.toFixed(5)}, خط الطول: ${lng.toFixed(5)}`;
+  }
+
+  marker.on('dragend', function(){
+    const pos = marker.getLatLng();
+    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${pos.lat}&lon=${pos.lng}`)
+      .then(res=>res.json())
+      .then(data=> updateAddress(pos.lat, pos.lng, data.display_name))
+      .catch(()=> updateAddress(pos.lat, pos.lng));
+  });
+
+  document.getElementById('locateBtn').addEventListener('click', () => {
+    if(navigator.geolocation){
+      navigator.geolocation.getCurrentPosition(pos => {
+        const lat = pos.coords.latitude;
+        const lng = pos.coords.longitude;
+        marker.setLatLng([lat, lng]);
+        map.setView([lat, lng], 16);
+        fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}`)
+          .then(res=>res.json())
+          .then(data=> updateAddress(lat, lng, data.display_name))
+          .catch(()=> updateAddress(lat, lng));
+      }, err=> alert('⚠️ لم يتم الحصول على الموقع. الرجاء السماح بالوصول للموقع.'));
+    } else { alert('⚠️ المتصفح لا يدعم تحديد الموقع.'); }
+  });
+
+  const searchBox = document.getElementById('searchBox');
+  searchBox.addEventListener('keypress', function(e){
+    if(e.key === 'Enter'){
+      e.preventDefault();
+      const query = searchBox.value;
+      fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}`)
+        .then(res => res.json())
+        .then(data => {
+          if(data.length>0){
+            const loc = data[0];
+            const lat = parseFloat(loc.lat);
+            const lon = parseFloat(loc.lon);
+            marker.setLatLng([lat, lon]);
+            map.setView([lat, lon],16);
+            updateAddress(lat, lon, loc.display_name);
+          } else { alert("⚠️ لم يتم العثور على العنوان."); }
+        });
+    }
+  });
+
+  // زر تأكيد الطلب - يضيف الطلب مباشرة إلى Firebase
+  document.getElementById('placeOrderBtn').addEventListener('click', async () => {
+    const name = document.getElementById('fullName').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const address = document.getElementById('address').value.trim();
+    const cart = getCart();
+
+    if(!name || !phone || !address){ alert("⚠️ من فضلك أكمل جميع الحقول"); return; }
+    if(cart.length === 0){ alert("⚠️ السلة فارغة!"); return; }
+
+    try {
+      await addDoc(collection(db, "orders"), {
+        name,
+        phone,
+        address,
+        lat: currentLat,
+        lng: currentLng,
+        cart,
+        date: new Date().toLocaleString()
+      });
+      localStorage.removeItem('cart'); // مسح السلة بعد الإرسال
+      alert("✅ تم تأكيد الطلب بنجاح!");
+      window.location.href = "index.html";
+    } catch (error) {
+      console.error(error);
+      alert("❌ حدث خطأ أثناء حفظ الطلب. حاول مرة أخرى.");
+    }
+  });
+
+  // تحميل تفاصيل السلة للعرض
+  updateOrderSummary();
+</script>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+</body>
+</html>

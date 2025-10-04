@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>🛒 سلة التسوق</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial;
+      direction: rtl;
+      margin: 0;
+      padding: 0;
+      background: #f9f9f9;
+      text-align: center;
+    }
+    .title-bar {
+      background: green;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+    .navbar {
+      display: flex;
+      justify-content: center;
+      gap: 25px;
+      background: darkgreen;
+      padding: 12px;
+    }
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .navbar a:hover {
+      text-decoration: underline;
+    }
+    .cart-container {
+      max-width: 900px;
+      margin: 30px auto;
+      background: white;
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-bottom: 20px;
+    }
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid #ddd;
+    }
+    th {
+      background-color: #f0f0f0;
+    }
+    .price {
+      color: green;
+      font-weight: bold;
+    }
+    .btn {
+      border: none;
+      padding: 8px 15px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 14px;
+      margin: 3px 0;
+    }
+    .delete-btn {
+      background: red;
+      color: white;
+    }
+    .delete-btn:hover {
+      background: darkred;
+    }
+    .edit-btn {
+      background: gold;
+      color: black;
+    }
+    .edit-btn:hover {
+      background: orange;
+    }
+    .total {
+      font-size: 18px;
+      font-weight: bold;
+      margin-bottom: 15px;
+      text-align: right;
+    }
+    .empty-cart {
+      text-align: center;
+      padding: 50px;
+      font-size: 18px;
+      color: #555;
+    }
+    .checkout-btn {
+      background: green;
+      color: white;
+      padding: 12px 25px;
+      border-radius: 6px;
+      font-size: 16px;
+      cursor: pointer;
+    }
+    .checkout-btn:hover {
+      background: darkgreen;
+    }
+    input.qty-input {
+      width: 60px;
+      text-align: center;
+    }
+    .qty-span {
+      display: inline-block;
+      min-width: 50px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title-bar">🛒 سلة التسوق</div>
+
+  <nav class="navbar">
+    <a href="index.html"> 🌿 المنتجات الزراعية</a>
+    <a href="cart.html">🛒 السلة</a>
+    <a href="checkout.html">📝 إتمام الطلب</a>
+    <a href="about.html">ℹ️ عن المتجر</a>
+    <a href="contact.html">📞 اتصل بنا</a>
+  </nav>
+
+  <div class="cart-container" id="cartContainer">
+    <p class="empty-cart">جارٍ تحميل محتويات السلة...</p>
+  </div>
+
+  <script>
+    function getCart() {
+      const cart = localStorage.getItem('cart');
+      return cart ? JSON.parse(cart) : [];
+    }
+
+    function saveCart(cart) {
+      localStorage.setItem('cart', JSON.stringify(cart));
+    }
+
+    function renderCart() {
+      const cart = getCart();
+      const container = document.getElementById('cartContainer');
+
+      if(cart.length === 0){
+        container.innerHTML = '<p class="empty-cart">لا توجد منتجات في السلة.</p>';
+        return;
+      }
+
+      let tableHTML = `
+        <table>
+          <thead>
+            <tr>
+              <th>المنتج</th>
+              <th>الوحدة</th>
+              <th>السعر</th>
+              <th>الكمية</th>
+              <th>المجموع</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody>
+      `;
+
+      cart.forEach((item, index) => {
+        const itemTotal = (item.price * item.quantity).toFixed(2);
+
+        tableHTML += `
+          <tr data-index="${index}">
+            <td>${item.name}</td>
+            <td>${item.unit}</td>
+            <td class="price">${item.price} جنيه</td>
+            <td>
+              <span class="qty-span">${item.quantity}</span>
+              <button class="btn edit-btn">تعديل الكمية</button>
+            </td>
+            <td class="price item-total">${itemTotal} جنيه</td>
+            <td>
+              <button class="btn delete-btn">حذف</button>
+            </td>
+          </tr>
+        `;
+      });
+
+      tableHTML += `</tbody></table>`;
+      tableHTML += `<div class="total">إجمالي: <span id="totalPrice">0</span> جنيه</div>`;
+      tableHTML += `<button class="checkout-btn" onclick="checkout()">📝 إتمام الطلب</button>`;
+
+      container.innerHTML = tableHTML;
+
+      updateTotal();
+
+      // زر تعديل الكمية
+      document.querySelectorAll('.edit-btn').forEach((btn, idx)=>{
+        btn.addEventListener('click', e=>{
+          const row = e.target.closest('tr');
+          const qtySpan = row.querySelector('.qty-span');
+          const currentQty = parseFloat(qtySpan.textContent);
+
+          // إنشاء input بدل span
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.className = 'qty-input';
+          input.value = currentQty;
+          input.min = 1;
+          input.step = cart[idx].unit === 'كيلو' ? 0.25 : 1;
+
+          qtySpan.replaceWith(input);
+          input.focus();
+
+          // تحديث الكمية عند التغيير
+          input.addEventListener('change', ()=>{
+            let qty = parseFloat(input.value);
+            if(qty < 1) qty = 1;
+            if(cart[idx].unit !== 'كيلو') qty = Math.floor(qty);
+
+            cart[idx].quantity = qty;
+            saveCart(cart);
+            row.querySelector('.item-total').textContent = (qty*cart[idx].price).toFixed(2)+' جنيه';
+            updateTotal();
+          });
+        });
+      });
+
+      // حذف المنتج
+      document.querySelectorAll('.delete-btn').forEach((btn, idx)=>{
+        btn.addEventListener('click', e=>{
+          cart.splice(idx,1);
+          saveCart(cart);
+          renderCart();
+        });
+      });
+    }
+
+    function updateTotal(){
+      const cart = getCart();
+      const total = cart.reduce((acc, item)=>acc + item.price*item.quantity, 0);
+      document.getElementById('totalPrice').textContent = total.toFixed(2);
+    }
+
+    function checkout(){
+      alert("🔔 سيتم تحويلك لصفحة إتمام الطلب");
+      window.location.href = "checkout.html";
+    }
+
+    window.onload = renderCart;
+  </script>
+
+</body>
+</html>

@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>المتجر الزراعي</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial;
+      background: #f9f9f9;
+      margin: 0;
+      padding: 0;
+      direction: rtl;
+    }
+
+    /* شريط العنوان */
+    .title-bar {
+      background: green;
+      color: white;
+      text-align: center;
+      padding: 15px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    /* شريط التنقل */
+    .navbar {
+      display: flex;
+      justify-content: center;
+      gap: 25px;
+      background: darkgreen;
+      padding: 12px;
+    }
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .navbar a:hover {
+      text-decoration: underline;
+    }
+
+    /* المنتجات */
+    .products {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+    .card {
+      background: white;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+      padding: 15px;
+      text-align: center;
+      transition: transform 0.2s;
+    }
+    .card:hover {
+      transform: scale(1.03);
+    }
+    .card img {
+      max-width: 100%;
+      height: 150px;
+      object-fit: cover;
+      border-radius: 10px;
+    }
+    .card h3 {
+      margin: 10px 0;
+    }
+    .price {
+      color: green;
+      font-weight: bold;
+      margin: 5px 0;
+    }
+    .btn {
+      background: green;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      margin-top: 10px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .btn:hover {
+      background: darkgreen;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- شريط العنوان -->
+  <div class="title-bar">
+    🌿 المنتجات الزراعية
+  </div>
+
+  <!-- شريط التنقل -->
+  <nav class="navbar">
+    <a href="index.html"> 🌿 المنتجات الزراعية</a>
+    <a href="cart.html">🛒 السلة</a>
+    <a href="checkout.html">📝 إتمام الطلب</a>
+    <a href="about.html">ℹ️ عن المتجر</a>
+    <a href="contact.html">📞 اتصل بنا</a>
+  </nav>
+
+  <!-- المنتجات -->
+  <section class="products" id="productsList">
+    <p>جارٍ تحميل المنتجات...</p>
+  </section>
+
+  <!-- Firebase & Firestore -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-app.js";
+    import { getFirestore, collection, getDocs } from "https://www.gstatic.com/firebasejs/10.12.3/firebase-firestore.js";
+
+    const firebaseConfig = {
+      apiKey: "AIzaSyCLQFuOOPnSk5HNBcJ0Sm68731inhlEal8",
+      authDomain: "plant-e6787.firebaseapp.com",
+      projectId: "plant-e6787",
+      storageBucket: "plant-e6787.firebasestorage.app",
+      messagingSenderId: "168053133289",
+      appId: "1:168053133289:web:ca2c671f72bfe03b2dc578",
+      measurementId: "G-TWWFBC816T"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const productsCollection = collection(db, "Products");
+
+    // تحميل المنتجات فقط اللي isReal = true
+    async function loadProducts() {
+      const querySnapshot = await getDocs(productsCollection);
+      const productsList = document.getElementById("productsList");
+      productsList.innerHTML = "";
+
+      let hasProducts = false;
+
+      querySnapshot.forEach((doc) => {
+        const data = doc.data();
+
+        // تجاهل أي منتج بدون isReal = true
+        if(!data.isReal) return;
+
+        hasProducts = true;
+
+        productsList.innerHTML += `
+          <div class="card">
+            <img src="${data.imageBase64 || 'https://via.placeholder.com/150'}" alt="${data.name}">
+            <h3>${data.name}</h3>
+            <p class="price">${data.price} جنيه / ${data.unit}</p>
+            <a href="product.html?id=${doc.id}">
+              <button class="btn">عرض المنتج</button>
+            </a>
+          </div>
+        `;
+      });
+
+      if(!hasProducts){
+        productsList.innerHTML = "<p>لا توجد منتجات حالياً.</p>";
+      }
+    }
+
+    loadProducts();
+  </script>
+
+</body>
+</html>

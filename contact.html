@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+  <meta charset="UTF-8">
+  <title>📞 اتصل بنا</title>
+  <style>
+    body {
+      font-family: Tahoma, Arial, sans-serif;
+      direction: rtl;
+      background: #f9f9f9;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* شريط العنوان */
+    .title-bar {
+      background: green;
+      color: white;
+      text-align: center;
+      padding: 20px;
+      font-size: 24px;
+      font-weight: bold;
+    }
+
+    /* شريط التنقل */
+    .navbar {
+      display: flex;
+      justify-content: center;
+      gap: 25px;
+      background: darkgreen;
+      padding: 12px;
+    }
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+      font-size: 16px;
+    }
+    .navbar a:hover {
+      text-decoration: underline;
+    }
+
+    .contact-container {
+      max-width: 600px;
+      margin: 30px auto;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .contact-container h2 {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+    .contact-method {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 15px;
+      margin: 10px 0;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      background: #f0f0f0;
+      transition: background 0.2s;
+    }
+    .contact-method:hover {
+      background: #e0e0e0;
+    }
+    .contact-method a {
+      text-decoration: none;
+      color: white;
+      background: green;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-weight: bold;
+      transition: background 0.2s;
+    }
+    .contact-method a:hover {
+      background: darkgreen;
+    }
+    .contact-method span {
+      font-size: 16px;
+      font-weight: bold;
+      color: #333;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="title-bar">📞 اتصل بنا</div>
+
+  <!-- شريط التنقل -->
+  <nav class="navbar">
+    <a href="index.html"> 🌿 المنتجات الزراعية</a>
+    <a href="cart.html">🛒 السلة</a>
+    <a href="checkout.html">📝 إتمام الطلب</a>
+    <a href="about.html">ℹ️ عن المتجر</a>
+    <a href="contact.html">📞 اتصل بنا</a>
+  </nav>
+
+  <div class="contact-container">
+    <h2>طرق التواصل معنا</h2>
+
+    <!-- واتساب -->
+    <div class="contact-method">
+      <span>💬 واتساب</span>
+      <a href="https://wa.me/201027053221" target="_blank">ابدأ المحادثة</a>
+    </div>
+
+    <!-- مكالمة هاتفية -->
+    <div class="contact-method">
+      <span>📞 مكالمة هاتفية</span>
+      <a href="tel:+201027053221">اتصل الآن</a>
+    </div>
+
+    <!-- البريد الإلكتروني -->
+    <div class="contact-method">
+      <span>✉️ Gmail</span>
+      <a href="mailto:jjoo67474@gmail.com?subject=استفسار&body=مرحباً">أرسل رسالة</a>
+    </div>
+  </div>
+
+</body>
+</html>
